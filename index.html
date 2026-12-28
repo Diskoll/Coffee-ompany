@@ -533,7 +533,7 @@ r.style.setProperty("--dp",(1/d)+"px");})();
 </section>
 <section id="brand" class="grid hidden">
 <div class="panel"><h2>РАЗРАБОТКА БРЕНДА</h2>
-<label>Название компании</label><input id="brandName" maxlength="20" value="Coffee Company">
+<label>Название компании</label><input id="brandName" maxlength="20" value="">
 <label for="productName">Название сорта кофе</label><select id="productName"><option value="Classic Roast">Classic Roast</option><option value="Espresso Blend">Espresso Blend</option><option value="Morning Blend">Morning Blend</option><option value="Dark Roast">Dark Roast</option><option value="Golden Aroma">Golden Aroma</option><option value="Mountain Blend">Mountain Blend</option><option value="House Blend">House Blend</option><option value="Velvet Roast">Velvet Roast</option><option value="Caramel Roast">Caramel Roast</option></select>
 <label>Цвет упаковки</label><select id="packColor"><option value="#174b35" selected>Тёмно-зелёный · Вершина</option><option value="#9b573d">Терракотовый</option><option value="#d1b77d">Крафтовый</option><option value="#28384d">Тёмно-синий</option><option value="#5b354c">Бордовый</option><option value="#302218">Тёмно-коричневый</option><option value="#b6aa8b">Бежевый</option><option value="#55564f">Графитовый</option></select>
 <label>Цена продажи за упаковку (250 г), $</label><input id="productPrice" type="number" min="1" max="100" value="5">
@@ -706,7 +706,7 @@ function stamp(text,color){const s=$("stamp");s.textContent=text;s.className="st
 function setv(id,v){const e=$(id);if(e&&document.activeElement!==e){const value=String(v??"");if(e.tagName==="SELECT"&&value&&!Array.from(e.options).some(o=>o.value===value)){const opt=document.createElement("option");opt.value=value;opt.textContent=value;e.add(opt)}e.value=value}}
 function log(s){state.logs.unshift(`${String(state.month).padStart(2,"0")}.${state.year} — ${s}`);state.logs=state.logs.slice(0,35)}
 function machines(){return [...state.machines,...(state.extraMachines||[])]}
-function baseMarketDemand(){return Math.max(0,Math.floor(600-(state.price-4)*80))}
+function baseMarketDemand(){return Math.max(0,Math.floor(state.price>10?120*Math.pow(10/state.price,3):600-(state.price-4)*80))}
 function warehouseBonus(){return 1+0.1*machines().filter(m=>m.id==="warehouse").reduce((a,m)=>a+(m.level||1),0)}
 function marketDemand(){return Math.floor(baseMarketDemand()*(1+Math.max(0,Math.min(100,state.popularity||0))/100)*warehouseBonus()*modMult("demand")*diff().demand)}
 function stageCaps(){const ms=machines(),sum=ids=>ms.filter(m=>ids.includes(m.id)).reduce((a,m)=>a+mcap(m),0);
@@ -733,7 +733,7 @@ function packageArtwork(style,brand,product,color){
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
  const col=/^#[0-9a-f]{6}$/i.test(color||"")?color:(PACK_DEFAULTS[style]||"#174b35");
  const sh=f=>{const n=parseInt(col.slice(1),16),c=v=>Math.max(0,Math.min(255,Math.round(v*f))).toString(16).padStart(2,"0");return "#"+c(n>>16&255)+c(n>>8&255)+c(n&255)};
- const b="", pr=esc((product||"CLASSIC ROAST").toUpperCase().slice(0,16));
+ const b=esc((brand||"").toUpperCase().slice(0,20)), pr=esc((product||"CLASSIC ROAST").toUpperCase().slice(0,16));
  const text=(y,t,fill="#f0e5c4",size=8,width=105)=>{
   if(!t) return "";
   // Короткие названия сохраняют естественную ширину; сжатие включается
@@ -770,7 +770,7 @@ function updatePackPreviews(){
  const style=$("packStyle")?.value||state.packStyle||"mountain", color=$("packColor")?.value||state.pack||"#174b35";
  const startStyle=$("startPackStyle")?.value||"mountain", startColor=PACK_DEFAULTS[startStyle]||"#174b35";
  const a=$("pack"); if(a)a.innerHTML=packageArtwork(style,$("brandName")?.value||state.name,$("productName")?.value||state.product,color);
- const b=$("startPack"); if(b)b.innerHTML=packageArtwork(startStyle,$("startBrandName")?.value||"Coffee Company",$("startProductName")?.value||"Classic Roast",startColor);
+ const b=$("startPack"); if(b)b.innerHTML=packageArtwork(startStyle,$("startBrandName")?.value||"",$("startProductName")?.value||"Classic Roast",startColor);
 }
 function render(){
  setHouse();
@@ -903,7 +903,7 @@ function activeModsHTML(){
  const rows=[];
  (state.mods||[]).forEach(x=>rows.push(`<div class="row"><span>${x.label}<br><span class="muted">${KIND_NAME[x.kind]}: ×${x.mult.toFixed(2)}</span></span><b class="${x.mult>=1&&x.kind!=="upkeep"||x.mult<=1&&x.kind==="upkeep"?"good":"bad"}">${x.left} ${T("мес.","mo.")}</b></div>`));
  const c=state.contract;
- if(c)rows.push(`<div class="row"><span>${T("Контракт на поставки","Supply contract")}<br><span class="muted">${c.packs} ${T("упаковок в месяц по цене","packs per month at price")} ×${c.mult}</span></span><b class="good">${c.left} ${T("мес.","mo.")}</b></div>`);
+ if(c)rows.push(`<div class="row"><span>${T("Контракт на поставки","Supply contract")}<br><span class="muted">${c.packs} ${T("упаковок в месяц по цене","packs per month at price")} $${(6*c.mult).toFixed(2)}</span></span><b class="good">${c.left} ${T("мес.","mo.")}</b></div>`);
  return `<div class="card">${rows.length?rows.join(""):`<div class="muted">${T("Особых условий нет. Рынок спокоен.","No special conditions. The market is calm.")}</div>`}</div>`;
 }
 /* ===== ДАННЫЕ СОБЫТИЙ ===== */
@@ -956,9 +956,9 @@ function buildEvent(d){
  }
  if(d.type==="contract"){
   const n=d.packs;
-  return{kicker:T("КОНТРАКТ","CONTRACT"),title:T("Предложение о контракте","Contract offer"),text:T("Сеть кофеен предлагает долгосрочный контракт: ","A coffee shop chain offers a long-term contract: ")+n+T(" упаковок в месяц по цене ×1.25 на 6 мес. За недопоставку — штраф 50% цены упаковки."," packs per month at price ×1.25 for 6 mo. Penalty for any shortfall: 50% of the pack price."),options:[
-   opt(T("Принять контракт","Accept the contract"),0,T("Цена ×1.25, но нужно выполнять план поставок.","Price ×1.25, but you must meet the delivery plan."),()=>{state.contract={packs:n,mult:1.25,left:6};log(T("Подписан контракт на ","Contract signed for ")+n+T(" упаковок в месяц.","packs per month."))}),
-   opt(T("Торговаться","Haggle"),0,T("50% шанс получить цену ×1.4, иначе сеть откажется.","50% chance of price ×1.4, otherwise the chain walks away."),()=>{if(Math.random()<.5){state.contract={packs:n,mult:1.4,left:6};log(T("Торг удался! Контракт подписан по цене ×1.4.","Haggling worked! Contract signed at price ×1.4."))}else log(T("Торг сорвался: сеть отказалась от контракта.","Haggling failed: the chain withdrew the offer."))}),
+  return{kicker:T("КОНТРАКТ","CONTRACT"),title:T("Предложение о контракте","Contract offer"),text:T("Сеть кофеен предлагает долгосрочный контракт: ","A coffee shop chain offers a long-term contract: ")+n+T(" упаковок в месяц на 6 мес. по оптовой цене $7.50 (×1.25 от $6). За недопоставку — штраф $3 за упаковку."," packs per month for 6 mo. at a wholesale price of $7.50 (×1.25 of $6). Penalty: $3 per missing pack."),options:[
+   opt(T("Принять контракт","Accept the contract"),0,T("$7.50 за упаковку, но нужно выполнять план поставок.","$7.50 per pack, but you must meet the delivery plan."),()=>{state.contract={packs:n,mult:1.25,left:6};log(T("Подписан контракт на ","Contract signed for ")+n+T(" упаковок в месяц.","packs per month."))}),
+   opt(T("Торговаться","Haggle"),0,T("50% шанс получить $8.40 за упаковку, иначе сеть откажется.","50% chance of $8.40 per pack, otherwise the chain walks away."),()=>{if(Math.random()<.5){state.contract={packs:n,mult:1.4,left:6};log(T("Торг удался! Контракт подписан по цене ×1.4.","Haggling worked! Contract signed at price ×1.4."))}else log(T("Торг сорвался: сеть отказалась от контракта.","Haggling failed: the chain withdrew the offer."))}),
    opt(T("Отказаться","Decline"),0,T("Продолжать работать по рыночным ценам.","Keep selling at market prices."),()=>{log(T("Контракт отклонён.","Contract declined."))})]};
  }
  const e0=EPOCHS.find(x=>x.k===d.key),e={...e0,mult:adjMod(e0.kind,e0.mult)},neg=e.mult<1&&e.kind!=="upkeep"||e.mult>1&&e.kind==="upkeep";
@@ -1121,11 +1121,11 @@ function advance(){if(!state.started||state.bankrupt||state.paused)return;state.
  render()}
 function sell(){if(state.bankrupt)return;
  state.monthlyUnitCost=0;state.monthlyPenalty=0;
- const demand=marketDemand(),price=state.price*modMult("price");
+ const demand=marketDemand(),price=state.price*modMult("price");const WHOLESALE=6;
  let avail=Math.floor(state.stock/0.25),income=0,cp=0;const c=state.contract;
  if(c){cp=Math.min(avail,c.packs);const short=c.packs-cp;
-  if(short>0){state.monthlyPenalty=Math.round(short*state.price*.5);state.money-=state.monthlyPenalty;log(T("Контракт: недопоставка ","Contract: shortfall of ")+short+T(" упаковок. Штраф ","packs. Penalty ")+money(state.monthlyPenalty)+".")}
-  income+=Math.round(cp*state.price*c.mult);avail-=cp;c.left--;
+  if(short>0){state.monthlyPenalty=Math.round(short*WHOLESALE*.5);state.money-=state.monthlyPenalty;log(T("Контракт: недопоставка ","Contract: shortfall of ")+short+T(" упаковок. Штраф ","packs. Penalty ")+money(state.monthlyPenalty)+".")}
+  income+=Math.round(cp*WHOLESALE*c.mult);avail-=cp;c.left--;
   if(c.left<=0){state.contract=null;log(T("Контракт завершён.","The contract has ended."))}}
  const packs=Math.min(avail,demand),total=cp+packs;
  if(total<=0){log(demand<=0?"Продажа невозможна: при такой цене нет спроса.":"Продажа невозможна: на складе нет готового кофе.");return}
